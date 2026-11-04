@@ -3,7 +3,6 @@ package com.fooddelivery.domain;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A restaurant that customers can order from. */
 public class Restaurant {
     private final String id;
     private final String name;
@@ -11,6 +10,12 @@ public class Restaurant {
     private final List<MenuItem> menu = new ArrayList<>();
 
     public Restaurant(String id, String name, boolean open) {
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("Restaurant id is required");
+        }
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Restaurant name is required");
+        }
         this.id = id;
         this.name = name;
         this.open = open;
@@ -33,10 +38,12 @@ public class Restaurant {
     }
 
     public void addMenuItem(MenuItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Menu item is required");
+        }
         menu.add(item);
     }
 
-    /** Returns a copy of the full menu, including unavailable items. */
     public List<MenuItem> getMenu() {
         return new ArrayList<>(menu);
     }

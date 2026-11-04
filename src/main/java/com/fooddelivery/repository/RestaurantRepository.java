@@ -2,24 +2,23 @@ package com.fooddelivery.repository;
 
 import com.fooddelivery.domain.Restaurant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
-/** In-memory storage for restaurants. */
 public class RestaurantRepository {
-    private final List<Restaurant> restaurants = new ArrayList<>();
+    private final Map<String, Restaurant> restaurants = new LinkedHashMap<>();
 
     public void save(Restaurant restaurant) {
-        restaurants.add(restaurant);
+        restaurants.put(restaurant.getId(), restaurant);
     }
 
     public List<Restaurant> findAll() {
-        return new ArrayList<>(restaurants);
+        return new ArrayList<>(restaurants.values());
     }
 
     public Optional<Restaurant> findById(String id) {
-        return restaurants.stream()
-                .filter(r -> r.getId().equals(id))
-                .findFirst();
+        return Optional.ofNullable(restaurants.get(id));
     }
 }

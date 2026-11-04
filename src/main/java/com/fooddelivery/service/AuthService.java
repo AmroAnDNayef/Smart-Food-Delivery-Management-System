@@ -3,7 +3,6 @@ package com.fooddelivery.service;
 import com.fooddelivery.domain.User;
 import com.fooddelivery.repository.UserRepository;
 
-/** Handles login for customers and managers. */
 public class AuthService {
     static final String INVALID_MESSAGE = "Invalid username or password";
 
@@ -13,12 +12,7 @@ public class AuthService {
         this.repository = repository;
     }
 
-    /**
-     * Logs a user in.
-     *
-     * @return the authenticated user
-     * @throws AuthenticationException if the credentials are invalid
-     */
+
     public User login(String username, String password) {
         if (username == null || password == null) {
             throw new AuthenticationException(INVALID_MESSAGE);
