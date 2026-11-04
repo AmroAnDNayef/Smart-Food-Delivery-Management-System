@@ -2,6 +2,7 @@ package com.fooddelivery.domain;
 import java.util.ArrayList;
 import java.util.List;
 public class Order {
+    private Driver driver;
     private final String id;
     private final User customer;
     private final Restaurant restaurant;
@@ -59,5 +60,12 @@ public class Order {
             total += item.getSubtotal();
         }
         return total;
+    }
+    public Driver getDriver() {
+        return driver;
+    }
+
+    public void setDriver(Driver driver) {
+        this.driver = driver;
     }
 }
