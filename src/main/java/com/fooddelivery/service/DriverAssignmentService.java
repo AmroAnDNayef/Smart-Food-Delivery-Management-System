@@ -4,14 +4,25 @@ import com.fooddelivery.domain.Driver;
 import com.fooddelivery.domain.DriverStatus;
 import com.fooddelivery.domain.Location;
 import com.fooddelivery.domain.Order;
+import com.fooddelivery.notification.NotificationService;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Assigns delivery drivers to orders. */
+/** Assigns delivery drivers to orders and notifies the customer. */
 public class DriverAssignmentService {
+    private final NotificationService notificationService;
+
+    /** Creates a service that does not send notifications. */
+    public DriverAssignmentService() {
+        this(message -> { });
+    }
+
+    public DriverAssignmentService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     /**
-     * Assigns a driver to an order and marks the driver as busy.
+     * Assigns a driver to an order, marks the driver as busy and notifies the customer.
      *
      * @throws IllegalStateException if the driver is not available
      */
@@ -21,6 +32,7 @@ public class DriverAssignmentService {
         }
         driver.setStatus(DriverStatus.BUSY);
         order.setDriver(driver);
+        notificationService.send("Driver " + driver.getName() + " has been assigned to your order");
     }
 
     /**
