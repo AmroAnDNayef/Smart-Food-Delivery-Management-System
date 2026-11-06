@@ -44,7 +44,7 @@ class DeliveryNotificationTest {
         try {
             service.assignDriver(order, driver);
         } catch (IllegalStateException expected) {
-            // expected: driver is busy
+
         }
 
         verify(notificationService, never()).send(anyString());

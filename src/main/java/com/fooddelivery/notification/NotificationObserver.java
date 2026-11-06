@@ -3,7 +3,6 @@ package com.fooddelivery.notification;
 import com.fooddelivery.domain.Order;
 import com.fooddelivery.domain.OrderStatus;
 
-/** Observer that turns a status change into a notification message. */
 public class NotificationObserver implements OrderStatusObserver {
     private final NotificationService notificationService;
 

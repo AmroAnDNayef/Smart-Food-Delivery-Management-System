@@ -76,4 +76,20 @@ public class OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         return order;
     }
+    public Order updateStatus(String orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new InvalidOrderException("Order not found"));
+
+        if (newStatus == null) {
+            throw new InvalidOrderException("Status is required");
+        }
+
+        if (!order.getStatus().canMoveTo(newStatus)) {
+            throw new InvalidOrderException("Cannot change status from "
+                    + order.getStatus() + " to " + newStatus);
+        }
+
+        order.setStatus(newStatus);
+        return order;
+    }
 }

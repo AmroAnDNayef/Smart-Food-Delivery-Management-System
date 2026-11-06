@@ -10,6 +10,9 @@ public class Order {
     private final String deliveryAddress;
     private final Location deliveryLocation;
     private OrderStatus status;
+    private double deliveryFee;
+    private double finalPrice;
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
     public Order(String id, User customer, Restaurant restaurant, List<OrderItem> items,
                  String deliveryAddress, Location deliveryLocation) {
@@ -20,6 +23,7 @@ public class Order {
         this.deliveryAddress = deliveryAddress;
         this.deliveryLocation = deliveryLocation;
         this.status = OrderStatus.PENDING;
+        this.finalPrice = getTotal();
     }
 
     public String getId() {
@@ -67,5 +71,28 @@ public class Order {
 
     public void setDriver(Driver driver) {
         this.driver = driver;
+    }
+    public double getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(double deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
+
+    public double getFinalPrice() {
+        return finalPrice;
+    }
+
+    public void setFinalPrice(double finalPrice) {
+        this.finalPrice = finalPrice;
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(PaymentStatus paymentStatus) {
+        this.paymentStatus = paymentStatus;
     }
 }

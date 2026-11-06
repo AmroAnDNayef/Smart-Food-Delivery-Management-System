@@ -3,7 +3,6 @@ package com.fooddelivery.notification;
 import com.fooddelivery.domain.Order;
 import com.fooddelivery.domain.OrderStatus;
 
-/** Tells the customer when their order is out for delivery or delivered. */
 public class CustomerNotificationObserver implements OrderStatusObserver {
     private final NotificationService notificationService;
 

@@ -1,6 +1,5 @@
 package com.fooddelivery.domain;
 
-/** A delivery driver. */
 public class Driver {
     private final String id;
     private final String name;

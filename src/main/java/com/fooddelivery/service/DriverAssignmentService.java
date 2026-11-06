@@ -8,11 +8,9 @@ import com.fooddelivery.notification.NotificationService;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Assigns delivery drivers to orders and notifies the customer. */
 public class DriverAssignmentService {
     private final NotificationService notificationService;
 
-    /** Creates a service that does not send notifications. */
     public DriverAssignmentService() {
         this(message -> { });
     }
@@ -21,11 +19,7 @@ public class DriverAssignmentService {
         this.notificationService = notificationService;
     }
 
-    /**
-     * Assigns a driver to an order, marks the driver as busy and notifies the customer.
-     *
-     * @throws IllegalStateException if the driver is not available
-     */
+
     public void assignDriver(Order order, Driver driver) {
         if (driver.getStatus() != DriverStatus.AVAILABLE) {
             throw new IllegalStateException("Driver is not available");

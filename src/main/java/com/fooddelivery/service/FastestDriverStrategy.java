@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** Chooses the driver who can reach the pickup point in the least time. */
 public class FastestDriverStrategy implements DriverSelectionStrategy {
 
     @Override
