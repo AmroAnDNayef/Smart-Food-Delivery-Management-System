@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"com.fooddelivery.domain"},{"l":"com.fooddelivery.notification"},{"l":"com.fooddelivery.repository"},{"l":"com.fooddelivery.service"},{"l":"com.fooddelivery.strategy"}];updateSearchResults();
