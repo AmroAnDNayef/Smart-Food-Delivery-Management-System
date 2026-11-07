@@ -5,14 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for the {@link PricingStrategy} implementations.
- */
+
 class PricingStrategyTest {
 
     private static final double DELTA = 0.0001;
 
-    // ---------- NormalPricing ----------
 
     @Test
     void normalPricingAddsDeliveryFeeOnce() {
@@ -32,7 +29,6 @@ class PricingStrategyTest {
         assertEquals(10.0, strategy.calculateFinalPrice(0, 10), DELTA);
     }
 
-    // ---------- PeakHourPricing ----------
 
     @Test
     void peakHourPricingMultipliesDeliveryFeeByOnePointFive() {
@@ -46,7 +42,6 @@ class PricingStrategyTest {
         assertEquals(50.0, strategy.calculateFinalPrice(50, 0), DELTA);
     }
 
-    // ---------- ExpressPricing ----------
 
     @Test
     void expressPricingDoublesDeliveryFee() {
@@ -60,12 +55,10 @@ class PricingStrategyTest {
         assertEquals(50.0, strategy.calculateFinalPrice(50, 0), DELTA);
     }
 
-    // ---------- PromotionalPricing ----------
 
     @Test
     void promotionalPricingAppliesDiscountOnItemsOnly() {
         PricingStrategy strategy = new PromotionalPricing(20);
-        // items: 100 - 20% = 80, plus delivery 10 (not discounted)
         assertEquals(90.0, strategy.calculateFinalPrice(100, 10), DELTA);
     }
 
@@ -91,7 +84,6 @@ class PricingStrategyTest {
         assertThrows(IllegalArgumentException.class, () -> new PromotionalPricing(100.01));
     }
 
-    // ---------- Strategies are interchangeable ----------
 
     @Test
     void differentStrategiesGiveDifferentPricesForSameInput() {

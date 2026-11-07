@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for {@link DeliveryFeeCalculator}.
- */
+
 class DeliveryFeeCalculatorTest {
 
     private static final double DELTA = 0.0001;
@@ -15,7 +13,6 @@ class DeliveryFeeCalculatorTest {
     @Test
     void feeIsBaseFeePlusDistanceTimesRate() {
         DeliveryFeeCalculator calculator = new DeliveryFeeCalculator(5, 2);
-        // 5 + 3 * 2 = 11
         assertEquals(11.0, calculator.calculate(3), DELTA);
     }
 

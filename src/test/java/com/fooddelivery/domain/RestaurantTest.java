@@ -49,7 +49,6 @@ class RestaurantTest {
 
     @Test
     void addressExactlyOnTheZoneBoundaryIsAccepted() {
-        // distance from (0,0) to (6,8) is exactly 10
         assertTrue(restaurant.isWithinDeliveryZone(new Location(6, 8)));
     }
 

@@ -13,7 +13,6 @@ class DriverTypesTest {
     private static final double DELTA = 0.001;
     private final Location start = new Location(0, 0);
 
-    /** Builds an order from a restaurant at (0,0) to the given destination. */
     private Order orderTo(Location destination, int quantity) {
         Restaurant restaurant = new Restaurant("1", "Pizza Place", true);
         List<OrderItem> items = Collections.singletonList(
@@ -22,7 +21,6 @@ class DriverTypesTest {
                 restaurant, items, "Main Street 5", destination);
     }
 
-    // ---------- Motorcycle driver (medium distance) ----------
 
     @Test
     void motorcycleHasMediumDistanceLimits() {
@@ -61,7 +59,6 @@ class DriverTypesTest {
         assertFalse(driver.canDeliver(orderTo(new Location(3, 4), 11)));
     }
 
-    // ---------- Electric vehicle driver (battery / range) ----------
 
     @Test
     void electricVehicleHasItsOwnLimits() {
@@ -89,7 +86,6 @@ class DriverTypesTest {
 
     @Test
     void electricVehicleCannotDeliverWithInsufficientBattery() {
-        // 10% battery = 4 km range, but the trip is 5 km
         ElectricVehicleDriver driver = new ElectricVehicleDriver("e1", "Lina", start, 10);
 
         assertFalse(driver.canDeliver(orderTo(new Location(3, 4), 2)));
@@ -119,7 +115,6 @@ class DriverTypesTest {
         assertEquals(100, new ElectricVehicleDriver("e1", "Lina", start, 100).getBatteryPercent());
     }
 
-    // ---------- Shared driver rules ----------
 
     @Test
     void newDriverIsAvailable() {

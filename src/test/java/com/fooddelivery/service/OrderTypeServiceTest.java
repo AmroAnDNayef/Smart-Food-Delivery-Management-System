@@ -62,7 +62,6 @@ class OrderTypeServiceTest {
                 type, scheduledTime);
     }
 
-    // ---------- US5.1: multiple order types ----------
 
     @Test
     void standardOrderIsCreated() {
@@ -88,7 +87,6 @@ class OrderTypeServiceTest {
         verify(orderRepository).save(order);
     }
 
-    // ---------- US5.2: type-specific rules ----------
 
     @Test
     void expressOrderRequiresAnAdditionalDeliveryFee() {

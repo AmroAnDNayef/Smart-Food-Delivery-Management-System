@@ -24,10 +24,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for {@link OrderService}. Domain collaborators and the time
- * provider are mocked with Mockito.
- */
+
 class OrderServiceTest {
 
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 7, 12, 0);
@@ -77,7 +74,6 @@ class OrderServiceTest {
         return service.placeOrder(customer, REST_ID, items, "Main St", location);
     }
 
-    // ---------- placeOrder: success ----------
 
     @Test
     void defaultConstructorWorks() {
@@ -121,7 +117,6 @@ class OrderServiceTest {
         assertEquals(1, orderRepository.findAll().size());
     }
 
-    // ---------- placeOrder: validation failures ----------
 
     @Test
     void nullCustomerIsRejected() {
@@ -236,7 +231,6 @@ class OrderServiceTest {
         assertEquals("ORD-1", placeValid().getId());
     }
 
-    // ---------- cancelOrder ----------
 
     @Test
     void pendingOrderCanBeCancelled() {
@@ -257,7 +251,6 @@ class OrderServiceTest {
         assertThrows(InvalidOrderException.class, () -> service.cancelOrder(order.getId()));
     }
 
-    // ---------- updateStatus ----------
 
     @Test
     void validTransitionIsAccepted() {

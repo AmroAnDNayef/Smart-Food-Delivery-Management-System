@@ -34,7 +34,6 @@ class OrderDomainTest {
         return new StandardOrder("ORD-1", customer, restaurant, items, "Main Street 5", location);
     }
 
-    // ---------- Order basics ----------
 
     @Test
     void newOrderStartsAsPendingAndUnpaid() {
@@ -109,7 +108,6 @@ class OrderDomainTest {
         assertEquals(3, order.getTotalQuantity());
     }
 
-    // ---------- Order types ----------
 
     @Test
     void standardOrderFollowsNormalDeliveryPolicies() {

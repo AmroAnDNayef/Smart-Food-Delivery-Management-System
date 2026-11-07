@@ -10,9 +10,7 @@ import com.fooddelivery.domain.Order;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for {@link OrderRepository}.
- */
+
 class OrderRepositoryTest {
 
     private Order orderWithId(String id) {
