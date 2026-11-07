@@ -1,5 +1,0 @@
-  chore/ci-jacoco-gitignore     [m 90d1cf0 [[34morigin/chore/ci-jacoco-gitignore[m] chore: add JaCoCo, CI workflow, ignore .idea and target
-  feature/us1-1-login           [m e3cf7d6 [[34morigin/feature/us1-1-login[m] Merge pull request #1 from amro09/feature/us1-2-view-restaurants
-  feature/us1-2-view-restaurants[m b5087d6 [[34morigin/feature/us1-2-view-restaurants[m] US1.2: implement open restaurants filter with tests
-  feature/us1-3-view-menu       [m 47bbf9f [[34morigin/feature/us1-3-view-menu[m] Merge pull request #2 from amro09/chore/ci-jacoco-gitignore
-* [32mmain                          [m 0a5c647 [[34morigin/main[m: ahead 1] US1.3: view restaurant menu
