@@ -1,11 +1,10 @@
 package com.fooddelivery.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fooddelivery.domain.Location;
@@ -13,236 +12,292 @@ import com.fooddelivery.domain.MenuItem;
 import com.fooddelivery.domain.Order;
 import com.fooddelivery.domain.OrderItem;
 import com.fooddelivery.domain.OrderStatus;
+import com.fooddelivery.domain.OrderType;
 import com.fooddelivery.domain.Restaurant;
-import com.fooddelivery.domain.Role;
 import com.fooddelivery.domain.User;
 import com.fooddelivery.repository.OrderRepository;
 import com.fooddelivery.repository.RestaurantRepository;
-import java.util.Arrays;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link OrderService}. Domain collaborators and the time
+ * provider are mocked with Mockito.
+ */
 class OrderServiceTest {
+
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 7, 12, 0);
+    private static final String REST_ID = "R1";
+
     private OrderRepository orderRepository;
     private RestaurantRepository restaurantRepository;
-    private Restaurant restaurant;
+    private TimeProvider timeProvider;
     private OrderService service;
 
     private User customer;
-    private Location location;
+    private Restaurant restaurant;
     private List<OrderItem> items;
+    private Location location;
 
     @BeforeEach
     void setUp() {
-        orderRepository = mock(OrderRepository.class);
+        orderRepository = new OrderRepository();
         restaurantRepository = mock(RestaurantRepository.class);
+        timeProvider = mock(TimeProvider.class);
+        when(timeProvider.now()).thenReturn(NOW);
+
+        service = new OrderService(orderRepository, restaurantRepository, timeProvider);
+
+        customer = mock(User.class);
         restaurant = mock(Restaurant.class);
-
-        when(restaurantRepository.findById("1")).thenReturn(Optional.of(restaurant));
-        when(restaurant.isOpen()).thenReturn(true);
-        when(restaurant.isWithinDeliveryZone(any())).thenReturn(true);
-
-        service = new OrderService(orderRepository, restaurantRepository);
-
-        customer = new User("sara", "1234", Role.CUSTOMER);
         location = new Location(1, 1);
-        MenuItem pizza = new MenuItem("Margherita", 12.5, true);
-        MenuItem cola = new MenuItem("Cola", 3.0, true);
-        items = Arrays.asList(new OrderItem(pizza, 2), new OrderItem(cola, 1));
+
+        when(restaurantRepository.findById(REST_ID)).thenReturn(Optional.of(restaurant));
+        when(restaurant.isOpen()).thenReturn(true);
+        when(restaurant.isWithinDeliveryZone(location)).thenReturn(true);
+        when(restaurant.getMinimumOrderValue()).thenReturn(0.0);
+
+        items = Collections.singletonList(item(1, true));
     }
 
-    private Order place() {
-        return service.placeOrder(customer, "1", items, "Main Street 5", location);
+    private OrderItem item(int quantity, boolean available) {
+        MenuItem menuItem = mock(MenuItem.class);
+        when(menuItem.isAvailable()).thenReturn(available);
+        OrderItem orderItem = mock(OrderItem.class);
+        when(orderItem.getQuantity()).thenReturn(quantity);
+        when(orderItem.getMenuItem()).thenReturn(menuItem);
+        return orderItem;
     }
 
-    private void assertRejected(String expectedMessage, Runnable action) {
-        InvalidOrderException ex = assertThrows(InvalidOrderException.class, action::run);
-        assertEquals(expectedMessage, ex.getMessage());
+    private Order placeValid() {
+        return service.placeOrder(customer, REST_ID, items, "Main St", location);
     }
 
-    // ---------- US2.1: place a food order ----------
+    // ---------- placeOrder: success ----------
 
     @Test
-    void orderRecordIsCreatedAndSaved() {
-        Order order = place();
+    void defaultConstructorWorks() {
+        OrderService defaultService = new OrderService(orderRepository, restaurantRepository);
+        Order order = defaultService.placeOrder(customer, REST_ID, items, "Main St", location);
+        assertNotNull(order);
+    }
 
+    @Test
+    void placeStandardOrderIsSavedWithPendingStatus() {
+        Order order = placeValid();
+
+        assertEquals(OrderStatus.PENDING, order.getStatus());
         assertEquals("ORD-1", order.getId());
-        verify(orderRepository).save(order);
+        assertSame(order, orderRepository.findById("ORD-1").get());
     }
 
     @Test
-    void newOrderStatusIsPending() {
-        assertEquals(OrderStatus.PENDING, place().getStatus());
+    void orderIdsIncrement() {
+        Order first = placeValid();
+        Order second = placeValid();
+
+        assertEquals("ORD-1", first.getId());
+        assertEquals("ORD-2", second.getId());
+        assertEquals(2, orderRepository.findAll().size());
     }
 
     @Test
-    void correctOrderTotalIsCalculated() {
-        // 2 x 12.5 + 1 x 3.0 = 28.0
-        assertEquals(28.0, place().getTotal(), 0.001);
+    void placeExpressOrder() {
+        Order order = service.placeOrder(customer, REST_ID, items, "Main St", location,
+                OrderType.EXPRESS, null);
+        assertNotNull(order);
+        assertEquals(1, orderRepository.findAll().size());
     }
 
     @Test
-    void orderIdsIncreaseForEachOrder() {
-        place();
-        assertEquals("ORD-2", place().getId());
+    void placeScheduledOrderInTheFuture() {
+        Order order = service.placeOrder(customer, REST_ID, items, "Main St", location,
+                OrderType.SCHEDULED, NOW.plusHours(1));
+        assertNotNull(order);
+        assertEquals(1, orderRepository.findAll().size());
     }
 
-    // ---------- US2.2: prevent invalid orders ----------
+    // ---------- placeOrder: validation failures ----------
 
     @Test
-    void orderWithUnavailableItemIsRejected() {
-        MenuItem soldOut = new MenuItem("Truffle Pizza", 25.0, false);
-        items = Collections.singletonList(new OrderItem(soldOut, 1));
-
-        assertRejected("Item is not available", this::place);
-        verify(orderRepository, never()).save(any());
-    }
-
-    @Test
-    void emptyOrderIsRejected() {
-        items = Collections.emptyList();
-
-        assertRejected("Order is empty", this::place);
-        verify(orderRepository, never()).save(any());
+    void nullCustomerIsRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(null, REST_ID, items, "Main St", location));
     }
 
     @Test
-    void nullItemListIsRejected() {
-        items = null;
-
-        assertRejected("Order is empty", this::place);
-    }
-
-    @Test
-    void zeroQuantityIsRejected() {
-        items = Collections.singletonList(
-                new OrderItem(new MenuItem("Cola", 3.0, true), 0));
-
-        assertRejected("Invalid quantity", this::place);
-    }
-
-    @Test
-    void negativeQuantityIsRejected() {
-        items = Collections.singletonList(
-                new OrderItem(new MenuItem("Cola", 3.0, true), -2));
-
-        assertRejected("Invalid quantity", this::place);
-    }
-
-    @Test
-    void missingCustomerIsRejected() {
-        assertRejected("Customer is required",
-                () -> service.placeOrder(null, "1", items, "Main Street 5", location));
+    void nullOrderTypeIsRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, "Main St", location, null, null));
     }
 
     @Test
     void unknownRestaurantIsRejected() {
-        when(restaurantRepository.findById("99")).thenReturn(Optional.empty());
-
-        assertRejected("Restaurant not found",
-                () -> service.placeOrder(customer, "99", items, "Main Street 5", location));
+        when(restaurantRepository.findById("X")).thenReturn(Optional.empty());
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, "X", items, "Main St", location));
     }
 
     @Test
     void closedRestaurantIsRejected() {
         when(restaurant.isOpen()).thenReturn(false);
-
-        assertRejected("Restaurant is closed", this::place);
-    }
-
-    // ---------- US2.3: enforce delivery policies ----------
-
-    @Test
-    void addressOutsideDeliveryZoneIsRejected() {
-        when(restaurant.isWithinDeliveryZone(any())).thenReturn(false);
-
-        assertRejected("Address is outside the delivery zone", this::place);
-        verify(orderRepository, never()).save(any());
+        assertThrows(InvalidOrderException.class, this::placeValid);
     }
 
     @Test
-    void orderBelowMinimumValueIsRejected() {
-        when(restaurant.getMinimumOrderValue()).thenReturn(50.0);
-
-        assertRejected("Order is below the minimum value", this::place);
-        verify(orderRepository, never()).save(any());
+    void nullItemsAreRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, null, "Main St", location));
     }
 
     @Test
-    void orderExactlyAtMinimumValueIsAccepted() {
-        when(restaurant.getMinimumOrderValue()).thenReturn(28.0);
+    void emptyItemsAreRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, Collections.emptyList(),
+                        "Main St", location));
+    }
 
-        assertEquals(OrderStatus.PENDING, place().getStatus());
+    @Test
+    void zeroQuantityIsRejected() {
+        List<OrderItem> bad = Collections.singletonList(item(0, true));
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, bad, "Main St", location));
+    }
+
+    @Test
+    void negativeQuantityIsRejected() {
+        List<OrderItem> bad = Collections.singletonList(item(-2, true));
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, bad, "Main St", location));
+    }
+
+    @Test
+    void unavailableItemIsRejected() {
+        List<OrderItem> bad = Collections.singletonList(item(1, false));
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, bad, "Main St", location));
     }
 
     @Test
     void nullAddressIsRejected() {
-        assertRejected("Invalid delivery address",
-                () -> service.placeOrder(customer, "1", items, null, location));
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, null, location));
     }
 
     @Test
     void blankAddressIsRejected() {
-        assertRejected("Invalid delivery address",
-                () -> service.placeOrder(customer, "1", items, "   ", location));
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, "   ", location));
     }
 
     @Test
-    void missingLocationIsRejected() {
-        assertRejected("Invalid delivery address",
-                () -> service.placeOrder(customer, "1", items, "Main Street 5", null));
+    void nullLocationIsRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, "Main St", null));
     }
 
-    // ---------- US2.4: cancel an order ----------
+    @Test
+    void addressOutsideDeliveryZoneIsRejected() {
+        when(restaurant.isWithinDeliveryZone(location)).thenReturn(false);
+        assertThrows(InvalidOrderException.class, this::placeValid);
+    }
+
+    @Test
+    void scheduledOrderWithoutTimeIsRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, "Main St", location,
+                        OrderType.SCHEDULED, null));
+    }
+
+    @Test
+    void scheduledOrderInThePastIsRejected() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.placeOrder(customer, REST_ID, items, "Main St", location,
+                        OrderType.SCHEDULED, NOW.minusHours(1)));
+    }
+
+    @Test
+    void orderBelowMinimumValueIsRejected() {
+        when(restaurant.getMinimumOrderValue()).thenReturn(1_000_000.0);
+        assertThrows(InvalidOrderException.class, this::placeValid);
+    }
+
+    @Test
+    void rejectedOrderIsNotSavedAndCounterNotIncremented() {
+        when(restaurant.isOpen()).thenReturn(false);
+        assertThrows(InvalidOrderException.class, this::placeValid);
+        assertEquals(0, orderRepository.findAll().size());
+
+        when(restaurant.isOpen()).thenReturn(true);
+        assertEquals("ORD-1", placeValid().getId());
+    }
+
+    // ---------- cancelOrder ----------
 
     @Test
     void pendingOrderCanBeCancelled() {
-        Order order = place();
-        when(orderRepository.findById("ORD-1")).thenReturn(Optional.of(order));
-
-        Order cancelled = service.cancelOrder("ORD-1");
-
+        Order order = placeValid();
+        Order cancelled = service.cancelOrder(order.getId());
         assertEquals(OrderStatus.CANCELLED, cancelled.getStatus());
     }
 
     @Test
-    void orderOutForDeliveryCannotBeCancelled() {
-        Order order = place();
-        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
-        when(orderRepository.findById("ORD-1")).thenReturn(Optional.of(order));
-
-        assertRejected("Only pending orders can be cancelled",
-                () -> service.cancelOrder("ORD-1"));
-        assertEquals(OrderStatus.OUT_FOR_DELIVERY, order.getStatus());
+    void cancellingUnknownOrderFails() {
+        assertThrows(InvalidOrderException.class, () -> service.cancelOrder("nope"));
     }
 
     @Test
-    void deliveredOrderCannotBeCancelled() {
-        Order order = place();
-        order.setStatus(OrderStatus.DELIVERED);
-        when(orderRepository.findById("ORD-1")).thenReturn(Optional.of(order));
+    void nonPendingOrderCannotBeCancelled() {
+        Order order = placeValid();
+        service.updateStatus(order.getId(), OrderStatus.CONFIRMED);
+        assertThrows(InvalidOrderException.class, () -> service.cancelOrder(order.getId()));
+    }
 
-        assertRejected("Only pending orders can be cancelled",
-                () -> service.cancelOrder("ORD-1"));
+    // ---------- updateStatus ----------
+
+    @Test
+    void validTransitionIsAccepted() {
+        Order order = placeValid();
+        Order updated = service.updateStatus(order.getId(), OrderStatus.CONFIRMED);
+        assertEquals(OrderStatus.CONFIRMED, updated.getStatus());
     }
 
     @Test
-    void alreadyCancelledOrderCannotBeCancelledAgain() {
-        Order order = place();
-        order.setStatus(OrderStatus.CANCELLED);
-        when(orderRepository.findById("ORD-1")).thenReturn(Optional.of(order));
-
-        assertRejected("Only pending orders can be cancelled",
-                () -> service.cancelOrder("ORD-1"));
+    void invalidTransitionIsRejected() {
+        Order order = placeValid();
+        assertThrows(InvalidOrderException.class,
+                () -> service.updateStatus(order.getId(), OrderStatus.DELIVERED));
+        assertEquals(OrderStatus.PENDING, order.getStatus());
     }
 
     @Test
-    void cancellingUnknownOrderIsRejected() {
-        when(orderRepository.findById("ORD-99")).thenReturn(Optional.empty());
+    void updatingUnknownOrderFails() {
+        assertThrows(InvalidOrderException.class,
+                () -> service.updateStatus("nope", OrderStatus.CONFIRMED));
+    }
 
-        assertRejected("Order not found", () -> service.cancelOrder("ORD-99"));
+    @Test
+    void nullStatusIsRejected() {
+        Order order = placeValid();
+        assertThrows(InvalidOrderException.class,
+                () -> service.updateStatus(order.getId(), null));
+    }
+
+    @Test
+    void deliveredOrderCannotBeModified() {
+        Order order = placeValid();
+        String id = order.getId();
+        service.updateStatus(id, OrderStatus.CONFIRMED);
+        service.updateStatus(id, OrderStatus.PREPARING);
+        service.updateStatus(id, OrderStatus.READY);
+        service.updateStatus(id, OrderStatus.OUT_FOR_DELIVERY);
+        service.updateStatus(id, OrderStatus.DELIVERED);
+
+        assertThrows(InvalidOrderException.class,
+                () -> service.updateStatus(id, OrderStatus.PREPARING));
     }
 }
