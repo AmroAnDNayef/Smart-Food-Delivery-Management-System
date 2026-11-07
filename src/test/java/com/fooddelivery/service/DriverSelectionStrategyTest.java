@@ -3,6 +3,8 @@ package com.fooddelivery.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fooddelivery.domain.BicycleDriver;
+import com.fooddelivery.domain.CarDriver;
 import com.fooddelivery.domain.Driver;
 import com.fooddelivery.domain.Location;
 import java.util.Arrays;
@@ -11,10 +13,8 @@ import org.junit.jupiter.api.Test;
 
 class DriverSelectionStrategyTest {
     private final Location pickup = new Location(0, 0);
-    // close but slow: distance 2, time 0.2
-    private final Driver close = new Driver("d1", "Close", new Location(2, 0), 10);
-    // far but fast: distance 6, time 0.1
-    private final Driver fast = new Driver("d2", "Fast", new Location(6, 0), 60);
+    private final Driver close = new BicycleDriver("d1", "Close", new Location(2, 0));
+    private final Driver fast = new CarDriver("d2", "Fast", new Location(6, 0));
 
     @Test
     void nearestStrategyPicksClosestDriver() {

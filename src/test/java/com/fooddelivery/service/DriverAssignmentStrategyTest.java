@@ -1,16 +1,24 @@
 package com.fooddelivery.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
+import com.fooddelivery.domain.BicycleDriver;
+import com.fooddelivery.domain.CarDriver;
 import com.fooddelivery.domain.Driver;
 import com.fooddelivery.domain.DriverStatus;
 import com.fooddelivery.domain.Location;
+import com.fooddelivery.domain.MenuItem;
 import com.fooddelivery.domain.Order;
+import com.fooddelivery.domain.OrderItem;
+import com.fooddelivery.domain.Restaurant;
+import com.fooddelivery.domain.Role;
+import com.fooddelivery.domain.User;
+import com.fooddelivery.notification.NotificationService;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,42 +34,67 @@ class DriverAssignmentStrategyTest {
 
     @BeforeEach
     void setUp() {
-        service = new DriverAssignmentService();
-        order = mock(Order.class);
+        NotificationService notificationService = mock(NotificationService.class);
+        service = new DriverAssignmentService(notificationService);
         pickup = new Location(0, 0);
-        close = new Driver("d1", "Close", new Location(2, 0), 10);
-        fast = new Driver("d2", "Fast", new Location(6, 0), 60);
+        order = createOrder(new Location(1, 1));
+        close = new BicycleDriver("d1", "Close", new Location(2, 0));
+        fast = new CarDriver("d2", "Fast", new Location(6, 0));
         drivers = Arrays.asList(close, fast);
+    }
+
+    private Order createOrder(Location deliveryLocation) {
+        User customer = new User("sara", "1234", Role.CUSTOMER);
+        Restaurant restaurant = new Restaurant("r1", "Pizza Place", true);
+        List<OrderItem> items = new ArrayList<>();
+        items.add(new OrderItem(new MenuItem("Pizza", 20.0, true), 1));
+        return new Order("ORD-1", customer, restaurant, items, "Street 1", deliveryLocation);
     }
 
     @Test
     void nearestStrategyIsApplied() {
         Driver chosen = service.assignDriver(order, drivers, pickup, new NearestDriverStrategy());
+
         assertEquals(close, chosen);
-        verify(order).setDriver(close);
+        assertSame(close, order.getDriver());
     }
 
     @Test
     void fastestStrategyIsApplied() {
         Driver chosen = service.assignDriver(order, drivers, pickup, new FastestDriverStrategy());
+
         assertEquals(fast, chosen);
-        verify(order).setDriver(fast);
+        assertSame(fast, order.getDriver());
     }
 
     @Test
     void busyDriversAreNotConsidered() {
         close.setStatus(DriverStatus.BUSY);
+
         Driver chosen = service.assignDriver(order, drivers, pickup, new NearestDriverStrategy());
+
         assertEquals(fast, chosen);
         assertEquals(DriverStatus.BUSY, fast.getStatus());
+    }
+
+    @Test
+    void ineligibleDriversAreNotConsidered() {
+        Order farOrder = createOrder(new Location(5, 5));
+
+        Driver chosen = service.assignDriver(farOrder, drivers, pickup, new NearestDriverStrategy());
+
+        assertEquals(fast, chosen);
+        assertEquals(DriverStatus.AVAILABLE, close.getStatus());
     }
 
     @Test
     void assignmentIsRejectedWhenNoDriverIsAvailable() {
         close.setStatus(DriverStatus.BUSY);
         fast.setStatus(DriverStatus.BUSY);
+
         assertThrows(IllegalStateException.class,
                 () -> service.assignDriver(order, drivers, pickup, new NearestDriverStrategy()));
-        verify(order, never()).setDriver(any());
+
+        assertNull(order.getDriver());
     }
 }

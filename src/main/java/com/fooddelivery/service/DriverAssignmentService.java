@@ -19,7 +19,6 @@ public class DriverAssignmentService {
         this.notificationService = notificationService;
     }
 
-
     public void assignDriver(Order order, Driver driver) {
         if (driver.getStatus() != DriverStatus.AVAILABLE) {
             throw new IllegalStateException("Driver is not available");
@@ -31,15 +30,16 @@ public class DriverAssignmentService {
 
     /**
      * Picks a driver with the given strategy and assigns them to the order.
-     * Only available drivers are considered.
+     * Only available drivers who can deliver the order are considered.
      *
      * @return the assigned driver
-     * @throws IllegalStateException if no driver is available
+     * @throws IllegalStateException if no eligible driver is available
      */
     public Driver assignDriver(Order order, List<Driver> drivers, Location pickup,
                                DriverSelectionStrategy strategy) {
         List<Driver> eligible = drivers.stream()
-                .filter(d -> d.getStatus() == DriverStatus.AVAILABLE)
+                .filter(Driver::isAvailable)
+                .filter(d -> d.canDeliver(order))
                 .collect(Collectors.toList());
         Driver chosen = strategy.select(eligible, pickup)
                 .orElseThrow(() -> new IllegalStateException("No driver available"));

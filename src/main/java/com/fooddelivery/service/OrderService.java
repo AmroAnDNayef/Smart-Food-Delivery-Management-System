@@ -1,29 +1,51 @@
 package com.fooddelivery.service;
 
+import com.fooddelivery.domain.ExpressOrder;
 import com.fooddelivery.domain.Location;
 import com.fooddelivery.domain.Order;
 import com.fooddelivery.domain.OrderItem;
 import com.fooddelivery.domain.OrderStatus;
+import com.fooddelivery.domain.OrderType;
 import com.fooddelivery.domain.Restaurant;
+import com.fooddelivery.domain.ScheduledOrder;
+import com.fooddelivery.domain.StandardOrder;
 import com.fooddelivery.domain.User;
 import com.fooddelivery.repository.OrderRepository;
 import com.fooddelivery.repository.RestaurantRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class OrderService {
     private OrderRepository orderRepository;
     private RestaurantRepository restaurantRepository;
+    private TimeProvider timeProvider;
     private int counter = 1;
 
     public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository) {
+        this(orderRepository, restaurantRepository, new SystemTimeProvider());
+    }
+
+    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository,
+                        TimeProvider timeProvider) {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
+        this.timeProvider = timeProvider;
     }
 
     public Order placeOrder(User customer, String restaurantId, List<OrderItem> items,
                             String address, Location location) {
+        return placeOrder(customer, restaurantId, items, address, location, OrderType.STANDARD, null);
+    }
+
+    public Order placeOrder(User customer, String restaurantId, List<OrderItem> items,
+                            String address, Location location, OrderType type,
+                            LocalDateTime scheduledTime) {
         if (customer == null) {
             throw new InvalidOrderException("Customer is required");
+        }
+
+        if (type == null) {
+            throw new InvalidOrderException("Order type is required");
         }
 
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
@@ -54,7 +76,12 @@ public class OrderService {
             throw new InvalidOrderException("Address is outside the delivery zone");
         }
 
-        Order order = new Order("ORD-" + counter, customer, restaurant, items, address, location);
+        Order order = createOrder(type, "ORD-" + counter, customer, restaurant, items,
+                address, location, scheduledTime);
+
+        if (!order.isValidAt(timeProvider.now())) {
+            throw new InvalidOrderException("Scheduled time must be in the future");
+        }
 
         if (order.getTotal() < restaurant.getMinimumOrderValue()) {
             throw new InvalidOrderException("Order is below the minimum value");
@@ -63,6 +90,25 @@ public class OrderService {
         counter++;
         orderRepository.save(order);
         return order;
+    }
+
+    private Order createOrder(OrderType type, String id, User customer, Restaurant restaurant,
+                              List<OrderItem> items, String address, Location location,
+                              LocalDateTime scheduledTime) {
+        switch (type) {
+            case STANDARD:
+                return new StandardOrder(id, customer, restaurant, items, address, location);
+            case EXPRESS:
+                return new ExpressOrder(id, customer, restaurant, items, address, location);
+            case SCHEDULED:
+                if (scheduledTime == null) {
+                    throw new InvalidOrderException("Scheduled time is required");
+                }
+                return new ScheduledOrder(id, customer, restaurant, items, address, location,
+                        scheduledTime);
+            default:
+                throw new InvalidOrderException("Unknown order type");
+        }
     }
 
     public Order cancelOrder(String orderId) {
@@ -76,6 +122,7 @@ public class OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         return order;
     }
+
     public Order updateStatus(String orderId, OrderStatus newStatus) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new InvalidOrderException("Order not found"));

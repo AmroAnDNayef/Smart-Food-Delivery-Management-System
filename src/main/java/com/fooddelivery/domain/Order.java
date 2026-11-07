@@ -1,6 +1,7 @@
 package com.fooddelivery.domain;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.LocalDateTime;
 public class Order {
     private Driver driver;
     private final String id;
@@ -94,5 +95,24 @@ public class Order {
 
     public void setPaymentStatus(PaymentStatus paymentStatus) {
         this.paymentStatus = paymentStatus;
+    }
+    public OrderType getType() {
+        return OrderType.STANDARD;
+    }
+
+    public double getExtraDeliveryFee() {
+        return 0;
+    }
+
+    public boolean isValidAt(LocalDateTime now) {
+        return true;
+    }
+
+    public int getTotalQuantity() {
+        int total = 0;
+        for (OrderItem item : items) {
+            total += item.getQuantity();
+        }
+        return total;
     }
 }
