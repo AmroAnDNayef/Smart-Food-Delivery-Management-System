@@ -64,7 +64,7 @@ public class DriverAssignmentService {
      */
     public Driver assignDriver(Order order, List<Driver> drivers, Location pickup,
                                DriverSelectionStrategy strategy) {
-        double deliveryDistance = pickup.distanceTo(order.getDeliveryLocation()); // ⚠️ غيّر الاسم لو لزم
+        double deliveryDistance = pickup.distanceTo(order.getDeliveryLocation());
 
         List<Driver> eligible = drivers.stream()
                 .filter(d -> d.getStatus() == DriverStatus.AVAILABLE)
