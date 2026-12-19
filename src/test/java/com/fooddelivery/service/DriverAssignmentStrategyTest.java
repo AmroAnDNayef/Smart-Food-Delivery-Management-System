@@ -10,6 +10,7 @@ import com.fooddelivery.domain.BicycleDriver;
 import com.fooddelivery.domain.CarDriver;
 import com.fooddelivery.domain.Driver;
 import com.fooddelivery.domain.DriverStatus;
+import com.fooddelivery.domain.ElectricVehicleDriver;
 import com.fooddelivery.domain.Location;
 import com.fooddelivery.domain.MenuItem;
 import com.fooddelivery.domain.Order;
@@ -96,5 +97,30 @@ class DriverAssignmentStrategyTest {
                 () -> service.assignDriver(order, drivers, pickup, new NearestDriverStrategy()));
 
         assertNull(order.getDriver());
+    }
+
+    @Test
+    void electricDriverWithLowBatteryIsNotConsidered() {
+        Order farOrder = createOrder(new Location(5, 5));
+        Driver electric = new ElectricVehicleDriver("d3", "Electric", new Location(0, 1), 10);
+
+        Driver chosen = service.assignDriver(farOrder, Arrays.asList(electric, fast), pickup,
+                new NearestDriverStrategy());
+
+        assertEquals(fast, chosen);
+        assertEquals(DriverStatus.AVAILABLE, electric.getStatus());
+    }
+
+    @Test
+    void bicycleIsNotConsideredForLargeOrders() {
+        User customer = new User("sara", "1234", Role.CUSTOMER);
+        Restaurant restaurant = new Restaurant("r1", "Pizza Place", true);
+        List<OrderItem> items = new ArrayList<>();
+        items.add(new OrderItem(new MenuItem("Pizza", 20.0, true), 8));
+        Order bigOrder = new Order("ORD-2", customer, restaurant, items, "Street 1", new Location(1, 1));
+
+        Driver chosen = service.assignDriver(bigOrder, drivers, pickup, new NearestDriverStrategy());
+
+        assertEquals(fast, chosen);
     }
 }

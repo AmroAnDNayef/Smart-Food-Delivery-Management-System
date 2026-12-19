@@ -60,9 +60,8 @@ public abstract class Driver {
     public abstract int getMaxItems();
 
     public boolean canDeliver(Order order) {
-        double distance = order.getRestaurant().getLocation()
-                .distanceTo(order.getDeliveryLocation());
-        return distance <= getMaxDistance() && order.getTotalQuantity() <= getMaxItems();
+        return order.getDeliveryDistance() <= getMaxDistance() && order.getTotalQuantity() <= getMaxItems();
     }
+
     public abstract double getSpeedKmh();
 }

@@ -271,4 +271,14 @@ public class Order {
         }
         return total;
     }
+
+    /**
+     * Calculates the distance from the restaurant to the delivery location.
+     * Drivers and the billing service use it to check limits and fees.
+     *
+     * @return the delivery distance
+     */
+    public double getDeliveryDistance() {
+        return restaurant.getLocation().distanceTo(deliveryLocation);
+    }
 }

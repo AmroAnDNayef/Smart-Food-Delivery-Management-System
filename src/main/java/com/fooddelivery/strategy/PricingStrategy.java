@@ -1,5 +1,5 @@
-    package com.fooddelivery.strategy;
+package com.fooddelivery.strategy;
 
-    public interface PricingStrategy {
-        double calculateFinalPrice(double itemsTotal, double deliveryFee);
-    }
+public interface PricingStrategy {
+    double calculateFinalPrice(double itemsTotal, double deliveryFee);
+}

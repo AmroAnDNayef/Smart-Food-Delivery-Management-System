@@ -1,4 +1,6 @@
+com.fooddelivery
 com.fooddelivery.domain
+com.fooddelivery.gui
 com.fooddelivery.notification
 com.fooddelivery.repository
 com.fooddelivery.service

@@ -3,6 +3,8 @@ package com.fooddelivery.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fooddelivery.domain.Location;
@@ -14,8 +16,11 @@ import com.fooddelivery.domain.Restaurant;
 import com.fooddelivery.domain.Role;
 import com.fooddelivery.domain.StandardOrder;
 import com.fooddelivery.domain.User;
+import com.fooddelivery.notification.OrderStatusObserver;
+import com.fooddelivery.notification.OrderStatusPublisher;
 import com.fooddelivery.repository.OrderRepository;
 import com.fooddelivery.repository.RestaurantRepository;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,5 +115,45 @@ class OrderStatusServiceTest {
 
         assertRejected("Order not found",
                 () -> service.updateStatus("ORD-99", OrderStatus.CONFIRMED));
+    }
+
+    @Test
+    void observersAreNotifiedWhenStatusChanges() {
+        OrderStatusPublisher publisher = new OrderStatusPublisher();
+        OrderStatusObserver observer = mock(OrderStatusObserver.class);
+        publisher.addObserver(observer);
+        OrderService notifyingService = new OrderService(orderRepository,
+                mock(RestaurantRepository.class), LocalDateTime::now, publisher);
+
+        notifyingService.updateStatus("ORD-1", OrderStatus.CONFIRMED);
+
+        verify(observer).onStatusChanged(order, OrderStatus.PENDING, OrderStatus.CONFIRMED);
+    }
+
+    @Test
+    void observersAreNotifiedWhenOrderIsCancelled() {
+        OrderStatusPublisher publisher = new OrderStatusPublisher();
+        OrderStatusObserver observer = mock(OrderStatusObserver.class);
+        publisher.addObserver(observer);
+        OrderService notifyingService = new OrderService(orderRepository,
+                mock(RestaurantRepository.class), LocalDateTime::now, publisher);
+
+        notifyingService.cancelOrder("ORD-1");
+
+        verify(observer).onStatusChanged(order, OrderStatus.PENDING, OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void observersAreNotNotifiedForInvalidTransition() {
+        OrderStatusPublisher publisher = new OrderStatusPublisher();
+        OrderStatusObserver observer = mock(OrderStatusObserver.class);
+        publisher.addObserver(observer);
+        OrderService notifyingService = new OrderService(orderRepository,
+                mock(RestaurantRepository.class), LocalDateTime::now, publisher);
+
+        assertThrows(InvalidOrderException.class,
+                () -> notifyingService.updateStatus("ORD-1", OrderStatus.DELIVERED));
+
+        verify(observer, never()).onStatusChanged(order, OrderStatus.PENDING, OrderStatus.DELIVERED);
     }
 }

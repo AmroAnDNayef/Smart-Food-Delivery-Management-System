@@ -52,8 +52,8 @@ public class DriverAssignmentService {
 
     /**
      * Selects a driver using the given strategy among the eligible drivers and
-     * assigns him to the order. A driver is eligible if he is available and the
-     * delivery distance does not exceed his maximum delivery distance.
+     * assigns him to the order. A driver is eligible if he is available and his
+     * vehicle type can deliver the order.
      *
      * @param order    the order to assign
      * @param drivers  all known drivers
@@ -64,11 +64,9 @@ public class DriverAssignmentService {
      */
     public Driver assignDriver(Order order, List<Driver> drivers, Location pickup,
                                DriverSelectionStrategy strategy) {
-        double deliveryDistance = pickup.distanceTo(order.getDeliveryLocation());
-
         List<Driver> eligible = drivers.stream()
                 .filter(d -> d.getStatus() == DriverStatus.AVAILABLE)
-                .filter(d -> deliveryDistance <= d.getMaxDistance())
+                .filter(d -> d.canDeliver(order))
                 .collect(Collectors.toList());
 
         Driver chosen = strategy.select(eligible, pickup)

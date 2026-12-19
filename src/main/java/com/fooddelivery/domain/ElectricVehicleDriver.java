@@ -32,10 +32,9 @@ public class ElectricVehicleDriver extends Driver {
 
     @Override
     public boolean canDeliver(Order order) {
-        double distance = order.getRestaurant().getLocation()
-                .distanceTo(order.getDeliveryLocation());
-        return super.canDeliver(order) && distance <= getRange();
+        return super.canDeliver(order) && order.getDeliveryDistance() <= getRange();
     }
+
     @Override
     public double getSpeedKmh() {
         return 45;

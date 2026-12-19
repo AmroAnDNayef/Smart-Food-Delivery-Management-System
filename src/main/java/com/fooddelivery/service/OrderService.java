@@ -10,15 +10,17 @@ import com.fooddelivery.domain.Restaurant;
 import com.fooddelivery.domain.ScheduledOrder;
 import com.fooddelivery.domain.StandardOrder;
 import com.fooddelivery.domain.User;
+import com.fooddelivery.notification.OrderStatusPublisher;
 import com.fooddelivery.repository.OrderRepository;
 import com.fooddelivery.repository.RestaurantRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 
 public class OrderService {
-    private OrderRepository orderRepository;
-    private RestaurantRepository restaurantRepository;
-    private TimeProvider timeProvider;
+    private final OrderRepository orderRepository;
+    private final RestaurantRepository restaurantRepository;
+    private final TimeProvider timeProvider;
+    private final OrderStatusPublisher publisher;
     private int counter = 1;
 
     public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository) {
@@ -27,9 +29,15 @@ public class OrderService {
 
     public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository,
                         TimeProvider timeProvider) {
+        this(orderRepository, restaurantRepository, timeProvider, new OrderStatusPublisher());
+    }
+
+    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository,
+                        TimeProvider timeProvider, OrderStatusPublisher publisher) {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
         this.timeProvider = timeProvider;
+        this.publisher = publisher;
     }
 
     public Order placeOrder(User customer, String restaurantId, List<OrderItem> items,
@@ -43,38 +51,13 @@ public class OrderService {
         if (customer == null) {
             throw new InvalidOrderException("Customer is required");
         }
-
         if (type == null) {
             throw new InvalidOrderException("Order type is required");
         }
 
-        Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new InvalidOrderException("Restaurant not found"));
-
-        if (!restaurant.isOpen()) {
-            throw new InvalidOrderException("Restaurant is closed");
-        }
-
-        if (items == null || items.isEmpty()) {
-            throw new InvalidOrderException("Order is empty");
-        }
-
-        for (OrderItem item : items) {
-            if (item.getQuantity() <= 0) {
-                throw new InvalidOrderException("Invalid quantity");
-            }
-            if (!item.getMenuItem().isAvailable()) {
-                throw new InvalidOrderException("Item is not available");
-            }
-        }
-
-        if (address == null || address.trim().isEmpty() || location == null) {
-            throw new InvalidOrderException("Invalid delivery address");
-        }
-
-        if (!restaurant.isWithinDeliveryZone(location)) {
-            throw new InvalidOrderException("Address is outside the delivery zone");
-        }
+        Restaurant restaurant = findOpenRestaurant(restaurantId);
+        validateItems(items);
+        validateAddress(restaurant, address, location);
 
         Order order = createOrder(type, "ORD-" + counter, customer, restaurant, items,
                 address, location, scheduledTime);
@@ -90,6 +73,38 @@ public class OrderService {
         counter++;
         orderRepository.save(order);
         return order;
+    }
+
+    private Restaurant findOpenRestaurant(String restaurantId) {
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new InvalidOrderException("Restaurant not found"));
+        if (!restaurant.isOpen()) {
+            throw new InvalidOrderException("Restaurant is closed");
+        }
+        return restaurant;
+    }
+
+    private void validateItems(List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            throw new InvalidOrderException("Order is empty");
+        }
+        for (OrderItem item : items) {
+            if (item.getQuantity() <= 0) {
+                throw new InvalidOrderException("Invalid quantity");
+            }
+            if (!item.getMenuItem().isAvailable()) {
+                throw new InvalidOrderException("Item is not available");
+            }
+        }
+    }
+
+    private void validateAddress(Restaurant restaurant, String address, Location location) {
+        if (address == null || address.trim().isEmpty() || location == null) {
+            throw new InvalidOrderException("Invalid delivery address");
+        }
+        if (!restaurant.isWithinDeliveryZone(location)) {
+            throw new InvalidOrderException("Address is outside the delivery zone");
+        }
     }
 
     private Order createOrder(OrderType type, String id, User customer, Restaurant restaurant,
@@ -119,7 +134,7 @@ public class OrderService {
             throw new InvalidOrderException("Only pending orders can be cancelled");
         }
 
-        order.setStatus(OrderStatus.CANCELLED);
+        publisher.changeStatus(order, OrderStatus.CANCELLED);
         return order;
     }
 
@@ -136,7 +151,7 @@ public class OrderService {
                     + order.getStatus() + " to " + newStatus);
         }
 
-        order.setStatus(newStatus);
+        publisher.changeStatus(order, newStatus);
         return order;
     }
 }

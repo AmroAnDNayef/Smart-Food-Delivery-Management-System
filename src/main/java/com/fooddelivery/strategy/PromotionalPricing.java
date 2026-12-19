@@ -1,6 +1,6 @@
 package com.fooddelivery.strategy;
 
-public class PromotionalPricing implements PricingStrategy{
+public class PromotionalPricing implements PricingStrategy {
     private final double discountPercent;
 
     public PromotionalPricing(double discountPercent) {
